@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gljive</title>
+<style>
+  :root {
+    --bg: #faf8f5;
+    --card: #ffffff;
+    --tekst: #22201d;
+    --prigušeno: #6b655e;
+    --rub: #e6e1da;
+    --naglasak: #8a5a2b;
+    --naglasak-tekst: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #171614;
+      --card: #211f1c;
+      --tekst: #f0ece6;
+      --prigušeno: #a39b91;
+      --rub: #35322d;
+      --naglasak: #c98a4b;
+      --naglasak-tekst: #1a1512;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #171614;
+    --card: #211f1c;
+    --tekst: #f0ece6;
+    --prigušeno: #a39b91;
+    --rub: #35322d;
+    --naglasak: #c98a4b;
+    --naglasak-tekst: #1a1512;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--tekst);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    -webkit-text-size-adjust: 100%;
+  }
+  main {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border: 1px solid var(--rub);
+    border-radius: 18px;
+    padding: 28px 22px;
+    text-align: center;
+  }
+  .znak { font-size: 40px; line-height: 1; }
+  h1 {
+    margin: 14px 0 4px;
+    font-size: 21px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+  .latinski { font-style: italic; }
+  p.pod {
+    margin: 0 0 22px;
+    color: var(--prigušeno);
+    font-size: 14.5px;
+  }
+  a.gumb, button.gumb {
+    display: block;
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--naglasak);
+    background: var(--naglasak);
+    color: var(--naglasak-tekst);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+  }
+  a.sporedni {
+    display: block;
+    margin-top: 10px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--rub);
+    background: transparent;
+    color: var(--tekst);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .shema {
+    margin-top: 18px;
+    font-size: 12.5px;
+    color: var(--prigušeno);
+    word-break: break-all;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .skriveno { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="znak" aria-hidden="true">🍄</div>
+  <h1 id="naslov">Otvaram u aplikaciji…</h1>
+  <p class="pod" id="pod">Ako se ništa ne dogodi, dodirni gumb ispod.</p>
+
+  <a class="gumb" id="otvori" href="#">Otvori u aplikaciji</a>
+  <a class="sporedni" id="web" href="https://www.cromushrooms.eu/pregled-vrsta" rel="noopener">Otvori na CROmushrooms</a>
+
+  <div class="shema" id="shema"></div>
+</main>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+
+  // ID se može zadati kao ?id=8172, ?vrsta=8172 ili u hashu #8172
+  var id = params.get('id') || params.get('vrsta') || location.hash.replace(/^#/, '');
+  id = (id || '').trim();
+
+  var naziv = (params.get('n') || '').trim();        // hrvatski naziv, neobavezno
+  var latinski = (params.get('lat') || '').trim();   // latinski naziv, neobavezno
+
+  var naslov = document.getElementById('naslov');
+  var pod = document.getElementById('pod');
+  var otvori = document.getElementById('otvori');
+  var web = document.getElementById('web');
+  var shema = document.getElementById('shema');
+
+  if (!/^\d+$/.test(id)) {
+    naslov.textContent = 'Nema ID-a vrste';
+    pod.textContent = 'Link mora sadržavati ID, na primjer ?id=8172';
+    otvori.classList.add('skriveno');
+    web.textContent = 'Otvori CROmushrooms';
+    return;
+  }
+
+  var shemaUrl = 'gljive://vrsta/' + id;
+  var webUrl = 'https://www.cromushrooms.eu/pregled-vrsta?id=' + id;
+
+  otvori.href = shemaUrl;
+  web.href = webUrl;
+  shema.textContent = shemaUrl;
+
+  if (latinski || naziv) {
+    naslov.innerHTML = '';
+    if (latinski) {
+      var i = document.createElement('span');
+      i.className = 'latinski';
+      i.textContent = latinski;
+      naslov.appendChild(i);
+    }
+    if (naziv) {
+      naslov.appendChild(document.createTextNode((latinski ? ' — ' : '') + naziv));
+    }
+  }
+
+  // Pokušaj automatskog otvaranja. Safari će najčešće pitati za potvrdu.
+  var otisao = false;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) otisao = true;
+  });
+
+  // Tek nakon učitavanja, da se stranica s gumbima sigurno prikaže.
+  function pokusaj() { setTimeout(function () { location.href = shemaUrl; }, 100); }
+  if (document.readyState === 'complete') pokusaj();
+  else window.addEventListener('load', pokusaj);
+
+  setTimeout(function () {
+    if (otisao) return;
+    if (naslov.textContent === 'Otvaram u aplikaciji…') {
+      naslov.textContent = 'Vrsta ' + id;
+    }
+    pod.textContent = 'Dodirni gumb za otvaranje u aplikaciji.';
+  }, 1200);
+})();
+</script>
+</body>
+</html>
